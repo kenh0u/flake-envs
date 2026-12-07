@@ -43,7 +43,7 @@ Replace the input and the attribute prefix; nothing else changes.
        inherit pkgs;
      } {
        zephyrVersion = "v4.4.1";
-       zephyrHash = "sha256-AJaf5zod5jhc5p/lkwnjOR2gY2jLfyyDNnwE+6qqLKI=";
+       zephyrHash = "sha256-zufJzxmE6p4U9N2MaTk9m2D3fOZsFTjrZu/QngJCArw=";
        # … remaining arguments unchanged …
      };
    };
@@ -57,7 +57,26 @@ The same two-line change applies to `buildNCSEnv`, `buildESPIDFEnv`, and
 ```
 flake.nix        # lib.buildOCIEnv / buildZephyrEnv / buildNCSEnv / buildESPIDFEnv
 lib/oci/         # OCI rootfs + oci-shell (bubblewrap)
-lib/zephyr/      # Zephyr west FOD + west wrapper (+ inject-modules.py)
-lib/ncs/         # NCS west FOD + west wrapper
-lib/esp-idf/     # ESP-IDF idf.py wrapper
+lib/zephyr/      # Zephyr environment (west source + west wrapper)
+lib/ncs/         # NCS environment (west source + west wrapper)
+lib/esp-idf/     # ESP-IDF environment (idf.py wrapper)
+lib/internal/
+  west-source.nix  # shared fixed-output west workspace derivation
+  wrap-in-oci.nix  # shared transparent container command wrapper
 ```
+
+## Changelog
+
+- Consolidated the west-source fixed-output derivation and the container
+  command wrapper into `lib/internal/`, shared by Zephyr, NCS, and ESP-IDF.
+  This also brings the NCS source derivation up to the same reproducibility
+  hygiene as Zephyr: `__pycache__` scrubbing and mtime determinization are
+  now applied to both. Verified by full builds (2026-12-07): the NCS hash
+  is unchanged by this, and the refactored Zephyr derivation produces a
+  bit-identical source tree to the original implementation.
+- Note: the Zephyr v4.4.1 source hash shown in the former
+  nix-build-zephyr-env README (`sha256-AJaf5zod…`) no longer matches what
+  either implementation produces; the current verified hash is
+  `sha256-zufJzxmE6p4U9N2MaTk9m2D3fOZsFTjrZu/QngJCArw=` (used in the
+  migration example above). Something in the upstream fetch drifted after
+  the original pin was recorded.

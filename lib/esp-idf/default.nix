@@ -8,23 +8,22 @@ let
     sha256 = toolchainSha256;
   };
 
+  wrapInOci = import ../internal/wrap-in-oci.nix { inherit pkgs; };
+
 in
 pkgs.mkShell {
   nativeBuildInputs = [
     ociEnv
-    (pkgs.writeShellScriptBin "idf.py" ''
-      if [ -z "$IN_OCI_SHELL" ]; then
-        exec oci-shell /bin/sh -c '
-          export IDF_PATH_FORCE=1
-          . $IDF_PATH/export.sh > /dev/null 2>&1
-          exec idf.py "$@"
-        ' _ "$@"
-      else
-        exec /opt/esp/idf/tools/idf.py "$@"
-      fi
-    '')
+    (wrapInOci {
+      name = "idf.py";
+      containerSetup = ''
+        export IDF_PATH_FORCE=1
+        . $IDF_PATH/export.sh > /dev/null 2>&1
+      '';
+      fallback = "/opt/esp/idf/tools/idf.py";
+    })
   ];
-  
+
   # We can optionally expose IDF_PATH for the host IDE to read
   IDF_PATH = "/opt/esp/idf";
   IDF_TOOLS_PATH = "/opt/esp";
